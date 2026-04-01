@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy 23rd Birthday Drastii 🎉</title>
+  <meta name="description" content="A heartfelt birthday celebration page for Drastii — Anniyaree ❤️" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════════
+       HERO SECTION
+       ════════════════════════════════════════════ -->
+  <section id="hero" class="hero">
+    <div class="hero__content">
+      <h1 class="hero__title animate-on-scroll">Happy 23rd Birthday Drastii 🎉</h1>
+      <p class="hero__subtitle animate-on-scroll">To my Anniyaree ❤️</p>
+    </div>
+    <div class="hero__scroll-hint animate-on-scroll">
+      <span>scroll down</span>
+      <div class="hero__arrow"></div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       INFINITE PHOTO GALLERY
+       Images populated dynamically by script.js
+       ════════════════════════════════════════════ -->
+  <section id="gallery" class="gallery-section">
+    <h2 class="section-title animate-on-scroll">Our Moments Together 💕</h2>
+    <div class="gallery-wrapper">
+      <div class="gallery-track" id="galleryTrack">
+        <!-- Images are injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       IMAGE MODAL
+       ════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modalOverlay">
+    <button class="modal-close" id="modalClose" aria-label="Close image">&times;</button>
+    <img class="modal-image" id="modalImage" src="" alt="Enlarged photo" />
+    <div class="modal-hearts" id="modalHearts"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       MESSAGE SECTION
+       ════════════════════════════════════════════ -->
+  <section id="message" class="message-section">
+    <div class="glass-card message-card animate-on-scroll">
+      <h2 class="section-title">A Little Something From the Heart 💌</h2>
+      <p class="message-text">
+        Hey Anniyaree,
+      </p>
+      <p class="message-text">
+        23, huh? Look at you — growing, glowing, and still being the most chaotic yet beautiful soul I know. I don't say this enough, but having you in my life is one of those things I never want to take for granted.
+      </p>
+      <p class="message-text">
+        You're the kind of person who makes the hard days lighter just by existing. The one I can send 47 memes to at 2 AM and know you'll reply to every single one. The one who gets my weird humor, my emotional breakdowns, and still chooses to stay. That's rare. <em>You're</em> rare.
+      </p>
+      <p class="message-text">
+        I hope 23 gives you everything you deserve — the peace, the laughter, the adventures, and all the love your big heart can hold. And if it doesn't? I'll be right here, ready to fight the universe for you. 💪
+      </p>
+      <p class="message-text">
+        Happy birthday, you beautiful human. Here's to another year of us being absolutely unhinged together. 🥂
+      </p>
+      <p class="message-sign">— Your person, always. 💖</p>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       HIGHLIGHTS SECTION
+       ════════════════════════════════════════════ -->
+  <section id="highlights" class="highlights-section">
+    <h2 class="section-title animate-on-scroll">Why You're The Best ✨</h2>
+    <div class="highlights-grid">
+      <div class="glass-card highlight-card animate-on-scroll">
+        <div class="highlight-icon">🤣</div>
+        <h3>Fun Memories</h3>
+        <p>From our inside jokes to spontaneous plans that somehow always turn into the best stories.</p>
+      </div>
+      <div class="glass-card highlight-card animate-on-scroll">
+        <div class="highlight-icon">🤝</div>
+        <h3>Unmatched Support</h3>
+        <p>You show up — every single time. No questions, no judgment. Just pure, unconditional "I got you."</p>
+      </div>
+      <div class="glass-card highlight-card animate-on-scroll">
+        <div class="highlight-icon">🌈</div>
+        <h3>Good Vibes Only</h3>
+        <p>Your energy is contagious. You walk into a room and the whole mood shifts — in the best way possible.</p>
+      </div>
+      <div class="glass-card highlight-card animate-on-scroll">
+        <div class="highlight-icon">💫</div>
+        <h3>Being Unapologetically You</h3>
+        <p>You never pretend to be someone you're not and that's probably the coolest thing about you.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       SURPRISE SECTION
+       ════════════════════════════════════════════ -->
+  <section id="surprise" class="surprise-section">
+    <div class="surprise-container animate-on-scroll">
+      <button class="surprise-btn" id="surpriseBtn">Don't click this 👀</button>
+      <div class="surprise-reveal" id="surpriseReveal">
+        <div class="glass-card surprise-card">
+          <p class="surprise-text">
+            Okay you clicked it... classic you. 😂
+          </p>
+          <p class="surprise-text">
+            Since you're here — I just want you to know that you are genuinely one of the best things that's ever happened to me. I don't care how cheesy that sounds. It's true and I needed you to read it today.
+          </p>
+          <p class="surprise-text">
+            Now go enjoy YOUR day, birthday queen. 👑🎂
+          </p>
+        </div>
+      </div>
+    </div>
+    <!-- Confetti particles injected here by JS -->
+    <div class="confetti-container" id="confettiContainer"></div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       FOOTER
+       ════════════════════════════════════════════ -->
+  <footer id="footer" class="footer">
+    <p class="footer-text animate-on-scroll">Happy Birthday Anniyaree 💖</p>
+    <p class="footer-sub animate-on-scroll">made with all the love in the world</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
