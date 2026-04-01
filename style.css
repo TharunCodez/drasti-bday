@@ -218,21 +218,15 @@ img {
   object-fit: cover;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Smooth easing for JS-driven inline scale + shadow changes */
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              filter 0.3s ease;
   will-change: transform;
 }
 
-/* Center-focus effect — class toggled by JS */
-.gallery-track img.focused {
-  transform: scale(1.1);
-  box-shadow: var(--shadow-lg);
-  z-index: 2;
-}
-
 .gallery-track img:hover {
-  transform: scale(1.08);
-  box-shadow: var(--shadow-lg);
+  filter: brightness(1.06);
 }
 
 /* ══════════════════════════════════════════════════

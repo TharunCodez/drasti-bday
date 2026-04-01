@@ -21,7 +21,7 @@
   const TOTAL_IMAGES = 36;
 
   /** Gallery auto-scroll speed in pixels per frame (~60 fps) */
-  const SCROLL_SPEED = 0.8;
+  const SCROLL_SPEED = 1.8;
 
   /** Gap between gallery images in px (must match CSS) */
   const IMG_GAP = 20;
@@ -49,11 +49,29 @@
   const track = document.getElementById('galleryTrack');
   const wrapper = track.parentElement;
 
-  let imgWidth = 0;      // single image width (set after load)
+  let imgWidth = 0;       // single image rendered width + gap
   let singleSetWidth = 0; // total width of one copy of images
   let offset = 0;         // current translateX offset
-  let autoScrolling = true;
   let rafId = null;
+
+  // Smooth speed easing: currentSpeed lerps toward targetSpeed each frame
+  // so pause/resume feels buttery instead of instant stop/start.
+  let targetSpeed = SCROLL_SPEED;
+  let currentSpeed = SCROLL_SPEED;
+  const SPEED_LERP = 0.04; // lower = smoother transition
+
+  // Drag state
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartOffset = 0;
+  let dragTotalDistance = 0; // total px moved — used to distinguish click vs drag
+  let velocity = 0;
+  let lastDragX = 0;
+  let lastDragTime = 0;
+  let momentumRunning = false;
+
+  // Cache gallery images NodeList (refreshed once after build)
+  let galleryImages = [];
 
   // — Build images dynamically ——————————————————
 
@@ -66,13 +84,14 @@
         const img = document.createElement('img');
         img.src = `photos/img${i}.jpg`;
         img.alt = `Memory ${i}`;
-        img.loading = copy === 0 ? 'eager' : 'lazy'; // first set eager
-        img.draggable = false; // prevent native drag
+        img.loading = copy === 0 ? 'eager' : 'lazy';
+        img.draggable = false;
         fragment.appendChild(img);
       }
     }
 
     track.appendChild(fragment);
+    galleryImages = track.querySelectorAll('img');
   }
 
   // — Measure widths after images render ——————————
@@ -80,117 +99,127 @@
   function measureTrack() {
     const firstImg = track.querySelector('img');
     if (!firstImg) return;
-
-    // Use the rendered width (CSS sets a fixed width)
     imgWidth = firstImg.offsetWidth + IMG_GAP;
     singleSetWidth = imgWidth * TOTAL_IMAGES;
   }
 
-  // — Auto-scroll loop ———————————————————————————
+  // — Wrap offset to stay within one-set range ————
+
+  function wrapOffset() {
+    if (singleSetWidth <= 0) return;
+    // Modular wrap so offset always stays in [-singleSetWidth, 0)
+    while (offset <= -singleSetWidth) offset += singleSetWidth;
+    while (offset > 0) offset -= singleSetWidth;
+  }
+
+  // — Main animation loop ————————————————————————
+  //   Runs every frame. Lerps speed, moves track, updates focus.
 
   function scrollLoop() {
-    if (autoScrolling) {
-      offset -= SCROLL_SPEED;
+    // Smooth speed easing
+    currentSpeed += (targetSpeed - currentSpeed) * SPEED_LERP;
 
-      // Reset when we've scrolled exactly one full set
-      if (Math.abs(offset) >= singleSetWidth) {
-        offset += singleSetWidth;
-      }
-
-      track.style.transform = `translateX(${offset}px)`;
+    // Only apply auto-movement when not dragging and no momentum
+    if (!isDragging && !momentumRunning) {
+      offset -= currentSpeed;
+      wrapOffset();
     }
 
+    track.style.transform = `translateX(${offset}px)`;
     updateCenterFocus();
     rafId = requestAnimationFrame(scrollLoop);
   }
 
   // — Center-focus effect —————————————————————————
-  // Throttled: only recalculates every 3 frames to stay smooth
+  //   Smooth per-image inline scale based on distance from container
+  //   center. No binary class toggle — scale interpolates continuously.
 
   let focusFrame = 0;
-  const FOCUS_THROTTLE = 3;
+  const FOCUS_THROTTLE = 2; // run every 2nd frame
 
   function updateCenterFocus() {
     focusFrame++;
     if (focusFrame % FOCUS_THROTTLE !== 0) return;
+    if (galleryImages.length === 0 || imgWidth === 0) return;
 
     const wrapperRect = wrapper.getBoundingClientRect();
     const centerX = wrapperRect.left + wrapperRect.width / 2;
-    const images = track.querySelectorAll('img');
-    const threshold = imgWidth * 0.7;
+    // The "radius" within which images get scaled up
+    const focusRadius = imgWidth * 1.8;
 
-    for (let i = 0, len = images.length; i < len; i++) {
-      const rect = images[i].getBoundingClientRect();
+    for (let i = 0, len = galleryImages.length; i < len; i++) {
+      const el = galleryImages[i];
+      const rect = el.getBoundingClientRect();
       const imgCenter = rect.left + rect.width / 2;
       const dist = Math.abs(imgCenter - centerX);
 
-      if (dist < threshold) {
-        if (!images[i].classList.contains('focused')) {
-          images[i].classList.add('focused');
-        }
+      if (dist < focusRadius) {
+        // Smooth scale: 1.0 at edge → 1.12 at dead center
+        const ratio = 1 - dist / focusRadius;           // 0 → 1
+        const scale = 1 + ratio * 0.12;                  // 1.0 → 1.12
+        const shadowOpacity = 0.25 + ratio * 0.15;       // stronger shadow near center
+        el.style.transform = `scale(${scale})`;
+        el.style.boxShadow = `0 12px 40px rgba(255,192,203,${shadowOpacity})`;
       } else {
-        if (images[i].classList.contains('focused')) {
-          images[i].classList.remove('focused');
+        // Reset to default (CSS transition handles the easing)
+        if (el.style.transform !== 'scale(1)') {
+          el.style.transform = 'scale(1)';
+          el.style.boxShadow = '';
         }
       }
     }
   }
 
-  // — Pause / Resume ————————————————————————————
+  // — Pause / Resume (smooth easing) ————————————
+  //   Instead of flipping a boolean, we set targetSpeed to 0 or
+  //   SCROLL_SPEED and the lerp in scrollLoop does the rest.
 
-  function pauseAutoScroll() { autoScrolling = false; }
-  function resumeAutoScroll() { autoScrolling = true; }
+  function pauseAutoScroll() { targetSpeed = 0; }
+  function resumeAutoScroll() { targetSpeed = SCROLL_SPEED; }
 
-  // Desktop hover
-  wrapper.addEventListener('mouseenter', pauseAutoScroll);
+  // Desktop hover — only pause if NOT dragging
+  wrapper.addEventListener('mouseenter', () => {
+    if (!isDragging) pauseAutoScroll();
+  });
   wrapper.addEventListener('mouseleave', () => {
     if (!isDragging) resumeAutoScroll();
   });
 
-  // Mobile touch
+  // Mobile touch pause/resume
   wrapper.addEventListener('touchstart', pauseAutoScroll, { passive: true });
   wrapper.addEventListener('touchend', () => {
-    setTimeout(resumeAutoScroll, 200);
+    setTimeout(resumeAutoScroll, 300);
   }, { passive: true });
 
   // — Drag scroll with momentum (desktop) ————————
 
-  let isDragging = false;
-  let dragStartX = 0;
-  let dragStartOffset = 0;
-  let velocity = 0;
-  let lastDragX = 0;
-  let lastDragTime = 0;
-
   wrapper.addEventListener('mousedown', (e) => {
+    e.preventDefault(); // prevent text selection / image ghost
     isDragging = true;
-    pauseAutoScroll();
+    momentumRunning = false;
     dragStartX = e.clientX;
     dragStartOffset = offset;
+    dragTotalDistance = 0;
     velocity = 0;
     lastDragX = e.clientX;
-    lastDragTime = Date.now();
+    lastDragTime = performance.now();
     wrapper.style.cursor = 'grabbing';
+    pauseAutoScroll();
   });
 
   window.addEventListener('mousemove', (e) => {
     if (!isDragging) return;
     const dx = e.clientX - dragStartX;
+    dragTotalDistance = Math.abs(dx);
     offset = dragStartOffset + dx;
-
-    // Keep offset within bounds
-    if (Math.abs(offset) >= singleSetWidth) {
-      offset += (offset < 0 ? singleSetWidth : -singleSetWidth);
-      dragStartOffset = offset - dx;
-    }
-
+    wrapOffset();
     track.style.transform = `translateX(${offset}px)`;
 
     // Calculate velocity for momentum
-    const now = Date.now();
+    const now = performance.now();
     const dt = now - lastDragTime;
     if (dt > 0) {
-      velocity = (e.clientX - lastDragX) / dt;
+      velocity = (e.clientX - lastDragX) / dt; // px/ms
     }
     lastDragX = e.clientX;
     lastDragTime = now;
@@ -200,28 +229,24 @@
     if (!isDragging) return;
     isDragging = false;
     wrapper.style.cursor = 'grab';
-
-    // Apply momentum/inertia
     applyMomentum();
   });
 
   function applyMomentum() {
     const friction = 0.95;
-    const minVelocity = 0.01;
+    const minVelocity = 0.008;
+    momentumRunning = true;
 
     function step() {
       if (Math.abs(velocity) < minVelocity || isDragging) {
+        momentumRunning = false;
         resumeAutoScroll();
         return;
       }
 
       velocity *= friction;
       offset += velocity * 16; // ~16ms per frame
-
-      if (Math.abs(offset) >= singleSetWidth) {
-        offset += (offset < 0 ? singleSetWidth : -singleSetWidth);
-      }
-
+      wrapOffset();
       track.style.transform = `translateX(${offset}px)`;
       requestAnimationFrame(step);
     }
@@ -233,29 +258,48 @@
 
   let touchStartX = 0;
   let touchStartOffset = 0;
+  let touchTotalDistance = 0;
 
   wrapper.addEventListener('touchstart', (e) => {
     touchStartX = e.touches[0].clientX;
     touchStartOffset = offset;
+    touchTotalDistance = 0;
+    momentumRunning = false;
+    velocity = 0;
+    lastDragX = e.touches[0].clientX;
+    lastDragTime = performance.now();
   }, { passive: true });
 
   wrapper.addEventListener('touchmove', (e) => {
     const dx = e.touches[0].clientX - touchStartX;
+    touchTotalDistance = Math.abs(dx);
     offset = touchStartOffset + dx;
-
-    if (Math.abs(offset) >= singleSetWidth) {
-      offset += (offset < 0 ? singleSetWidth : -singleSetWidth);
-      touchStartOffset = offset - dx;
-    }
-
+    wrapOffset();
     track.style.transform = `translateX(${offset}px)`;
+
+    const now = performance.now();
+    const dt = now - lastDragTime;
+    if (dt > 0) {
+      velocity = (e.touches[0].clientX - lastDragX) / dt;
+    }
+    lastDragX = e.touches[0].clientX;
+    lastDragTime = now;
+  }, { passive: true });
+
+  wrapper.addEventListener('touchend', () => {
+    if (Math.abs(velocity) > 0.05) {
+      applyMomentum();
+    } else {
+      resumeAutoScroll();
+    }
   }, { passive: true });
 
   // — Image click → open modal ———————————————————
+  //   Use dragTotalDistance to distinguish click from drag.
+  //   A real click has almost zero drag distance.
 
   track.addEventListener('click', (e) => {
-    // Don't open modal if user was dragging
-    if (Math.abs(velocity) > 0.05) return;
+    if (dragTotalDistance > 6) return; // was a drag, not a click
     const img = e.target.closest('img');
     if (img) openModal(img);
   });
@@ -264,18 +308,19 @@
 
   buildGalleryImages();
 
-  // Wait for first image to load to get dimensions
+  // Wait for first image to load to get dimensions, then start loop
   const firstImg = track.querySelector('img');
   if (firstImg) {
+    const startGallery = () => { measureTrack(); scrollLoop(); };
     if (firstImg.complete) {
-      measureTrack();
-      scrollLoop();
+      startGallery();
     } else {
-      firstImg.addEventListener('load', () => {
-        measureTrack();
-        scrollLoop();
-      });
+      firstImg.addEventListener('load', startGallery);
     }
+    // Also start after a timeout in case image fails to load (broken src)
+    setTimeout(() => {
+      if (!rafId) { measureTrack(); scrollLoop(); }
+    }, 1500);
   }
 
   // Recalculate on resize
